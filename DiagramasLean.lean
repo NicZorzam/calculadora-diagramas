@@ -1,0 +1,13 @@
+import DiagramasLean.Sintaxe
+import DiagramasLean.Matriz
+import DiagramasLean.Relacao
+import DiagramasLean.Axiomas
+import DiagramasLean.Naturais
+import DiagramasLean.NaturaisAxiomas
+import DiagramasLean.Dualidade
+import DiagramasLean.Inversas
+import DiagramasLean.FormaNormal
+import DiagramasLean.PontoFixo.Relacoes
+import DiagramasLean.PontoFixo.Regras
+import DiagramasLean.PontoFixo.Rolling
+import DiagramasLean.PontoFixo.Fusao

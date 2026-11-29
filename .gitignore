@@ -1,0 +1,6 @@
+/.lake
+
+# logs de compilação gerados localmente
+build_log.txt
+log_teste.txt
+prof_log.txt

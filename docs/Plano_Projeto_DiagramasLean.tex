@@ -1,0 +1,209 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+% (babel-portuguese indisponível neste ambiente)
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{stmaryrd}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\newcommand{\seqd}{\mathbin{\fatsemi}}
+\newcommand{\pard}{\mathbin{\oplus_p}}
+\newcommand{\feito}{\textcolor{green!45!black}{\textbf{concluída}}}
+\newcommand{\plan}{\textcolor{gray}{planejada}}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  columns=fullflexible,
+  keepspaces=true,
+  frame=single,
+  rulecolor=\color{gray!60},
+  backgroundcolor=\color{gray!6},
+  keywordstyle=\bfseries,
+  morekeywords={inductive,where,Type},
+  literate={ℕ}{{$\mathbb{N}$}}1 {ℚ}{{$\mathbb{Q}$}}1 {→}{{$\to$}}1
+}
+
+\title{\textbf{Calculadora de diagramas}\\[2pt]
+\large Diagramas de cordas formalizados em Lean 4:\\ álgebra linear gráfica e pontos fixos\\[2pt]
+\normalsize Plano do projeto}
+\author{Nicolly Zorzam Moura (DRE 121037550)\\
+Miguel Angelo Santos Bicudo (DRE 126069243)\\[4pt]
+Álgebra para Programação --- UFRJ\\
+Prof. João Antônio Récio da Paixão}
+\date{24 de novembro de 2026 (atualizado: Parte II concluída) --- entrega em 07/12/2026}
+
+\renewcommand{\refname}{Referências}
+\begin{document}
+\maketitle
+
+\section{Objetivo}
+
+Formalizar em Lean~4 com a Mathlib duas linguagens de diagramas de cordas vistas na disciplina:
+\begin{itemize}
+\item \textbf{Parte I --- álgebra linear gráfica} (aula de 21/10);
+\item \textbf{Parte II --- cálculo de pontos fixos} (aula de 18/11 e o artigo de Freire, Gualandi, Nobrega e Paixão~\cite{efpc}).
+\end{itemize}
+Na Parte I, o diagrama \textbf{entra como termo} de uma sintaxe (e não como imagem), e o programa:
+\begin{enumerate}
+\item \textbf{calcula} o que o diagrama significa: a matriz e a relação entre fios de entrada e saída;
+\item \textbf{prova} sobre ele os resultados da aula (axiomas, números naturais, dualidade e transposta, inversas).
+\end{enumerate}
+
+\paragraph{Três direções.} Respondendo à pergunta do professor (``entra o desenho ou entra outra coisa e sai o desenho?''):
+\begin{itemize}
+\item[(a)] \textbf{diagrama $\to$ matriz/relação} (semântica): a direção principal;
+\item[(b)] \textbf{matriz $\to$ diagrama} na forma normal (copiar cada entrada, um escalar por entrada, somar nas saídas), com teste de ida e volta;
+\item[(c)] \textbf{diagrama $\to$ diagrama}: transformações, como virar e trocar a cor (transposta) e construir a inversa de uma triangular.
+\end{itemize}
+
+\section{Base teórica}
+
+\paragraph{Geradores.} Soma ($2\to1$, bolinha branca), zero ($0\to1$), cópia ($1\to2$, bolinha preta),
+descarte ($1\to0$), identidade, twist (troca de fios) e escalares. Um diagrama com $m$ fios de entrada
+e $n$ de saída é uma matriz $n\times m$: \emph{a dimensão está nos fios}.
+
+\paragraph{Composições.} Em série, $A;B$ corresponde ao produto $B\cdot A$; em paralelo, $A\oplus B$
+corresponde à matriz em blocos $\begin{bmatrix}A&0\\0&B\end{bmatrix}$.
+
+\paragraph{Semântica relacional (orientação do professor).}
+\[
+A;B=\{(x,z)\mid \exists y.\ x\,A\,y \wedge y\,B\,z\},
+\]
+ou seja, o fio interno vira uma variável existencial, e o paralelo é uma conjunção sobre as variáveis de
+cima e de baixo, que são independentes. Assim, \textbf{igualdade de diagramas é equivalência lógica}, e a lei
+$(A\oplus C);(B\oplus D)=(A;B)\oplus(C;D)$ é só reorganizar $\exists$ e $\wedge$.
+
+\paragraph{Pontos fixos (Parte II).} Os diagramas do artigo~\cite{efpc} \emph{parecem} os da Parte I
+(cópia, descarte, caixas, fios), mas significam outra coisa: nos fios passam elementos de posets, um fio
+sozinho significa ``$\le$'' (e não ``$=$''), as caixas são funções monótonas e um \textbf{laço} (fio que volta)
+representa o menor pré-ponto fixo $\mu f$. A semântica continua relacional (fio interno $=$ $\exists$), agora
+nas \emph{relações de viabilidade} (\emph{feasibility relations}). Os resultados que queremos formalizar são os vistos em aula:
+\begin{itemize}
+\item \textbf{Rolling rule}: $\mu(f\circ g)=f\bigl(\mu(g\circ f)\bigr)$. No artigo, a prova gráfica tem quatro passos:
+definição de $\mu$, ``$f$ passa pela cópia'' (C1), ``empurrar em volta do laço'' (D7) e definição de $\mu$.
+\item \textbf{Fusão} (quadro de 18/11): se $f$ é adjunta à esquerda e $f\circ g=h\circ f$, então $f(\mu g)=\mu h$.
+\end{itemize}
+A dificuldade de levar essas provas para o Lean é que os movimentos ``de graça'' do desenho (escorregar
+pelo laço, passar pela cópia) usam monotonicidade e transitividade escondidas, que no Lean precisam ser lemas explícitos.
+
+\section{O que vamos usar}
+
+\begin{itemize}
+\item \textbf{Lean 4} \texttt{v4.37.0-rc1} e \textbf{Mathlib} na tag \texttt{v4.37.0-rc1}
+(commit \texttt{31ce06e}), já instalados no projeto \texttt{DiagramasLean}, com a Mathlib compilada em cache.
+\item \textbf{VS Code} com a extensão do Lean; compilação com \texttt{lake build}.
+\item Da Mathlib: \texttt{Matrix}, produto de matrizes, \texttt{Matrix.fromBlocks} (blocos),
+\texttt{Matrix.reindex} com \texttt{finSumFinEquiv} (para juntar \texttt{Fin m} e \texttt{Fin p} em \texttt{Fin (m+p)}),
+\texttt{mulVec} (matriz vezes vetor), \texttt{Fin.append}, \texttt{Fin.castAdd}, \texttt{Fin.natAdd},
+números racionais $\mathbb{Q}$.
+\item Para a Parte II: ordens parciais, \texttt{GaloisConnection} (adjunções) e, para conferência cruzada,
+as versões tradicionais já existentes na Mathlib da rolling rule (\texttt{OrderHom.map\_lfp\_comp}) e da regra
+diagonal (\texttt{OrderHom.lfp\_lfp}). A fusão não está na Mathlib.
+\end{itemize}
+
+\paragraph{Decisões já tomadas.}
+\begin{itemize}
+\item \textbf{Fios contados por números naturais}: \texttt{Diag m n}. A alternativa (fios indexados por tipos,
+com o paralelo em $\alpha\oplus\gamma$) foi testada e descartada: nela, diagramas como
+$(\text{cópia}\oplus\text{id});(\text{id}\oplus\text{soma})$ nem tipam sem um gerador extra de associatividade,
+porque $(1+1)+1$ e $1+(1+1)$ viram tipos diferentes. Com números, os dois dão $3$ por computação.
+\item \textbf{Notação}: $A\seqd B$ para a série e $A\pard B$ para o paralelo (o \texttt{;} é reservado no Lean,
+e $\oplus$ e $\boxplus$ já têm outro significado na Mathlib).
+\end{itemize}
+
+\paragraph{A sintaxe (etapa 2, já compilada).}
+\begin{lstlisting}
+inductive Diag : ℕ → ℕ → Type where
+  | soma : Diag 2 1          | zero : Diag 0 1
+  | copia : Diag 1 2         | descarte : Diag 1 0
+  | id : Diag 1 1            | twist : Diag 2 2
+  | escalar : ℚ → Diag 1 1
+  | seq {m n k : ℕ} : Diag m n → Diag n k → Diag m k
+  | par {m n p q : ℕ} : Diag m n → Diag p q → Diag (m + p) (n + q)
+\end{lstlisting}
+O próprio tipo garante que os fios encaixam.
+
+\paragraph{Decisão para a Parte II.} Em vez de uma nova sintaxe de termos (que exigiria associadores explícitos,
+o mesmo problema da indexação por tipos), as peças do diagrama de ponto fixo são definidas \textbf{diretamente como
+relações} (série $=\exists$, paralelo $=\wedge$, laço). Cada regra do desenho é provada uma vez como lema, e cada
+prova do artigo vira uma cadeia de igualdades no Lean com os mesmos passos do desenho.
+
+\section{Etapas}
+
+\subsection*{Parte I --- álgebra linear gráfica}
+
+\noindent
+\begin{tabularx}{\linewidth}{@{}r >{\raggedright\arraybackslash}X l@{}}
+\toprule
+\# & Etapa & Situação\\
+\midrule
+1 & Inspecionar o projeto (versões, estrutura, cache da Mathlib). & \feito\\
+2 & \texttt{Sintaxe.lean}: tipo \texttt{Diag}, notação e exemplos da aula, entre eles $\left[\begin{smallmatrix}4&0\\2&3\end{smallmatrix}\right]$ e $\left[\begin{smallmatrix}2&5\\4&3\end{smallmatrix}\right]$. & \feito\\
+3 & \texttt{Matriz.lean}: \texttt{toMatrix} (série $\mapsto$ produto em ordem invertida; paralelo $\mapsto$ blocos), com \texttt{\#eval} e testes (soma $=[1\ 1]$, cópia $=[1;1]$, exemplo da aula). & \feito\\
+4 & \texttt{Relacao.lean}: \texttt{toRel} (série $=\exists$, paralelo $=\wedge$) e o \textbf{teorema de concordância}: \texttt{toRel d x y} $\iff$ $y = (\texttt{toMatrix } d)\,x$; igualdade de diagramas $\iff$ mesma matriz. & \feito\\
+5 & Os 10 axiomas da aula como teoremas (comutatividade, associatividade, unidade e suas versões ``co''; desenrolar os fios; twist;twist $=$ id; interações com zero e descarte; lei 1D$\times$2D). & \plan\\
+6 & Números naturais como açúcar sintático, por recursão: $n$ passa pela cópia, distributividade $n(x+y)=nx+ny$, $m;n=m\cdot n$, $2+3=5$. & \plan\\
+7 & Dualidade: \texttt{virarTrocarCor} e o teorema de que ela dá a \textbf{transposta}, por indução no diagrama; consequência $(AB)^T=B^TA^T$. & \plan\\
+8 & Inversas: definição \emph{point free}, lema da elementar $\left[\begin{smallmatrix}1&0\\a&1\end{smallmatrix}\right]^{-1}$, inversa de triangular inferior por recursão em blocos e o exemplo $\left[\begin{smallmatrix}4&0\\2&3\end{smallmatrix}\right]^{-1}=\left[\begin{smallmatrix}1/4&0\\-1/6&1/3\end{smallmatrix}\right]$. & \plan\\
+9 & Direção (b): matriz $\to$ diagrama na forma normal, com o teste de ida e volta. & \plan\\
+10 & Extras: exportar o diagrama para TikZ, geradores espelhados (relações que não são funções), decomposição LU. & \plan\\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Parte II --- pontos fixos}
+
+\noindent
+\begin{tabularx}{\linewidth}{@{}r >{\raggedright\arraybackslash}X l@{}}
+\toprule
+\# & Etapa & Situação\\
+\midrule
+F1 & Relações entre posets: série ($\exists$), paralelo ($\wedge$), cópia, descarte, $f$, $f$ ``virada'' e o laço. & \feito\\
+F2 & As regras usadas nas provas, como lemas: C1 ($f$ passa pela cópia), D7 (empurrar em volta do laço), C5, C6 e as regras de adjunção. & \feito\\
+F3 & Especificação gráfica do menor pré-ponto fixo (Teorema 4.3 do artigo). & \feito\\
+F4 & \textbf{Rolling rule} com os passos da prova gráfica; conferência com \texttt{OrderHom.map\_lfp\_comp}. & \feito\\
+F5 & \textbf{Fusão}: Lemas 4.14--4.15, Teoremas 4.16--4.17 do artigo, e a versão do quadro de 18/11. & \feito\\
+\bottomrule
+\end{tabularx}
+
+\paragraph{Ordem de trabalho.} Parte I até a etapa 4 (feito) $\to$ Parte II (F1--F5, feito) $\to$ restante da Parte I
+(etapas 5--10, na ordem do que der tempo até 07/12).
+
+\paragraph{Para a apresentação.} Uma prova sobre os naturais (distributividade, Parte I), a rolling rule e,
+se der tempo, a fusão (Parte II).
+
+\medskip
+\noindent\textbf{Regras de trabalho.} Cada etapa termina com o projeto compilando sem erros e sem \texttt{sorry}.
+Os teoremas têm docstring indicando a que resultado da aula correspondem. A versão do Lean e a da Mathlib não mudam.
+
+\section{Onde queremos chegar}
+
+Ao final, o projeto deve permitir escrever um diagrama como termo, por exemplo
+\[
+(\text{cópia}\pard\text{id})\seqd(4\pard2\pard3)\seqd(\text{id}\pard\text{soma}),
+\]
+e obter automaticamente:
+\begin{itemize}
+\item a matriz que ele representa (aqui, $\left[\begin{smallmatrix}4&0\\2&3\end{smallmatrix}\right]$) e a relação entre entradas e saídas;
+\item a garantia, provada no Lean, de que as duas leituras (matricial e relacional) sempre concordam;
+\item os resultados da aula como \textbf{teoremas verificados pela máquina}: os axiomas, as propriedades dos
+naturais, ``virar e trocar a cor $=$ transpor'' e a inversa de matrizes triangulares;
+\item o caminho de volta, de uma matriz para um diagrama, e transformações de diagrama em diagrama;
+\item na Parte II, as provas gráficas de pontos fixos (rolling rule e fusão) \textbf{transportadas para o Lean}
+com os mesmos passos do desenho.
+\end{itemize}
+Em resumo: uma ``calculadora de diagramas'' em que cada resposta vem acompanhada de uma prova.
+
+\begin{thebibliography}{9}
+\bibitem{efpc} G. de M. Freire, H. M. Gualandi, H. Nobrega e J. Paixão.
+\emph{An Equational and Graphical Fixed-Point Calculus (Functional Pearl)}.
+Proc. ACM Program. Lang. 10, ICFP, Article 275, agosto de 2026. \url{https://doi.org/10.1145/3828673}.
+\end{thebibliography}
+
+\end{document}
